@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>باصرة Pro - التحكم الكامل</title>
+
+<style>
+:root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --primary: #38bdf8;
+    --accent: #f59e0b;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --text: #f8fafc;
+}
+
+body {
+    margin: 0; font-family: 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text);
+    padding-bottom: 100px; /* زيادة المساحة بسبب تكبير الشريط */
+}
+
+.screen { display: none; padding: 20px; animation: fadeIn 0.3s; max-width: 500px; margin: 0 auto; }
+.active-screen { display: block; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* شريط التنقل السفلي - مكبّر لسهولة النقر */
+.nav-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #111827; display: flex; justify-content: space-around;
+    padding: 15px 0; border-top: 2px solid var(--primary); z-index: 1000;
+    height: 80px; align-items: center;
+}
+.nav-item { 
+    color: #94a3b8; cursor: pointer; font-size: 1.1rem; 
+    text-align: center; flex: 1; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    transition: 0.2s;
+}
+.nav-item.active { color: var(--primary); font-weight: bold; background: rgba(56, 189, 248, 0.1); }
+
+/* البطاقات */
+.card {
+    background: var(--card); border-radius: 20px; padding: 20px;
+    margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.05);
+}
+
+.round-indicator {
+    background: var(--accent); color: #000; padding: 8px 20px;
+    border-radius: 20px; font-weight: bold; display: inline-block; margin-bottom: 15px;
+}
+
+.score-box { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.score-val { font-size: 4rem; font-weight: 900; color: var(--primary); }
+
+.btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+button { padding: 18px 5px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 1.1rem; }
+.btn-plus { background: var(--success); color: white; }
+.btn-special { background: var(--primary); color: white; }
+.btn-minus { background: #475569; color: white; }
+
+.end-round-btn {
+    width: 100%; padding: 20px; background: var(--accent);
+    color: #000; font-size: 1.3rem; border-radius: 15px; margin-top: 15px;
+}
+
+/* نافذة القرار */
+.modal {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.95); display: none;
+    flex-direction: column; justify-content: center; align-items: center; padding: 20px; z-index: 2000;
+}
+.modal-content { background: var(--card); padding: 30px; border-radius: 25px; width: 85%; max-width: 400px; text-align: center; }
+
+input[type="number"], input[type="text"] {
+    background: #0f172a; border: 2px solid #334155; color: white; 
+    padding: 12px; border-radius: 10px; font-size: 1.1rem; width: 100%; box-sizing: border-box;
+}
+
+.stats-table { width: 100%; border-collapse: collapse; }
+.stats-table td { padding: 15px; border-bottom: 1px solid #334155; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="nav-bar">
+    <div class="nav-item active" onclick="switchScreen('game', this)">🎮 اللعب</div>
+    <div class="nav-item" onclick="switchScreen('settings', this)">⚙️ الإعدادات</div>
+    <div class="nav-item" onclick="switchScreen('history', this)">🏆 السجل</div>
+</div>
+
+<div id="screen-game" class="screen active-screen">
+    <div style="text-align: center;">
+        <div class="round-indicator">الجولة الحالية: <span id="roundNum">1</span></div>
+    </div>
+
+    <div class="card">
+        <input id="t1Name" type="text" value="الفريق 1">
+        <div class="score-box">
+            <span class="score-val" id="p1">0</span>
+        </div>
+        <div class="btn-grid">
+            <button class="btn-plus" onclick="add(1, 1)">+1</button>
+            <button class="btn-plus" onclick="add(1, 10)">+10</button>
+            <button class="btn-special" onclick="add(1, 10)">🃏</button>
+            <button class="btn-minus" onclick="add(1, -1)">-1</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <input id="t2Name" type="text" value="الفريق 2">
+        <div class="score-box">
+            <span class="score-val" id="p2">0</span>
+        </div>
+        <div class="btn-grid">
+            <button class="btn-plus" onclick="add(2, 1)">+1</button>
+            <button class="btn-plus" onclick="add(2, 10)">+10</button>
+            <button class="btn-special" onclick="add(2, 10)">🃏</button>
+            <button class="btn-minus" onclick="add(2, -1)">-1</button>
+        </div>
+    </div>
+
+    <button class="end-round-btn" onclick="processRoundEnd()">🔔 إنهاء الجولة</button>
+    <button onclick="undo()" style="width:100%; margin-top:15px; background:none; color:#94a3b8; border:none; font-size:1rem;">↩️ تراجع عن الخطأ</button>
+</div>
+
+<div id="screen-settings" class="screen">
+    <h2 style="color:var(--primary)">⚙️ تخصيص المباراة</h2>
+    <div class="card">
+        <label style="display:block; margin-bottom:10px;">🎯 هدف النقاط (لإنهاء المباراة):</label>
+        <input type="number" id="targetScore" value="101" min="1">
+    </div>
+    
+    <div class="card">
+        <label style="display:block; margin-bottom:10px;">🔄 عدد الجولات الإجباري (إذا لم يصل أحد للهدف):</label>
+        <input type="number" id="maxRounds" value="5" min="1" oninput="this.value = !!this.value && Math.abs(this.value) >= 1 ? Math.abs(this.value) : 1">
+        <p style="font-size:0.8rem; color:#888; margin-top:10px;">* تنتهي اللعبة عند الوصول لعدد الجولات هذا أو تجاوز النقاط.</p>
+    </div>
+</div>
+
+<div id="screen-history" class="screen">
+    <h2 style="color:var(--primary)">🏆 السجل العام</h2>
+    <div class="card">
+        <table class="stats-table">
+            <tbody id="statsBody"></tbody>
+        </table>
+    </div>
+    <button onclick="clearStats()" style="width:100%; background:none; color:var(--danger); border:1px solid var(--danger); padding:15px; border-radius:15px;">🗑️ مسح الذاكرة</button>
+</div>
+
+<div id="decisionModal" class="modal">
+    <div class="modal-content">
+        <h2 id="modalTitle" style="color:var(--accent)">انتهت المباراة!</h2>
+        <p id="modalDesc" style="font-size:1.2rem; margin:20px 0;"></p>
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+            <button onclick="finishGame()" style="background:var(--success); color:white; padding:20px; font-size:1.2rem;">🏁 حفظ النتيجة وإغلاق</button>
+            <button onclick="extendGame()" style="background:var(--primary); color:white; padding:20px; font-size:1.2rem;">➕ لا، تمديد جولة إضافية</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let p1 = 0, p2 = 0;
+let round = 1;
+let history = [];
+let stats = JSON.parse(localStorage.getItem("basra_final_db") || "{}");
+
+function switchScreen(id, el) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+    document.getElementById('screen-' + id).classList.add('active-screen');
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+    if(id === 'history') renderStats();
+}
+
+function add(team, val) {
+    history.push({p1, p2, round});
+    if(team === 1) { p1 = Math.max(0, p1 + val); document.getElementById("p1").innerText = p1; }
+    else { p2 = Math.max(0, p2 + val); document.getElementById("p2").innerText = p2; }
+    if(navigator.vibrate) navigator.vibrate(30);
+}
+
+function undo() {
+    if(history.length > 0) {
+        let last = history.pop();
+        p1 = last.p1; p2 = last.p2; round = last.round;
+        document.getElementById("p1").innerText = p1;
+        document.getElementById("p2").innerText = p2;
+        document.getElementById("roundNum").innerText = round;
+    }
+}
+
+function processRoundEnd() {
+    const target = parseInt(document.getElementById("targetScore").value) || 101;
+    const maxRounds = parseInt(document.getElementById("maxRounds").value) || 5;
+    
+    // فحص إذا وصلنا للهدف أو تجاوزنا عدد الجولات
+    if (p1 >= target || p2 >= target || round >= maxRounds) {
+        showDecision();
+    } else {
+        round++;
+        document.getElementById("roundNum").innerText = round;
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+}
+
+function showDecision() {
+    const modal = document.getElementById("decisionModal");
+    const desc = document.getElementById("modalDesc");
+    const t1 = document.getElementById("t1Name").value;
+    const t2 = document.getElementById("t2Name").value;
+    
+    let winner = p1 > p2 ? t1 : t2;
+    if (p1 === p2) {
+        desc.innerText = `تعادل بنتيجة ${p1}! يجب التمديد لجولة فاصلة.`;
+    } else {
+        desc.innerText = `النتيجة النهائية: \n ${t1}: ${p1} | ${t2}: ${p2} \n الفائز: ${winner}`;
+    }
+    modal.style.display = "flex";
+}
+
+function finishGame() {
+    if(p1 === p2) { alert("لا يمكن الإنهاء أثناء التعادل!"); return; }
+    let winnerName = p1 > p2 ? document.getElementById("t1Name").value : document.getElementById("t2Name").value;
+    saveWin(winnerName, Math.max(p1, p2));
+    resetEverything();
+    document.getElementById("decisionModal").style.display = "none";
+    switchScreen('history', document.querySelectorAll('.nav-item')[2]);
+}
+
+function extendGame() {
+    round++;
+    document.getElementById("roundNum").innerText = round;
+    document.getElementById("decisionModal").style.display = "none";
+}
+
+function saveWin(name, score) {
+    if(!stats[name]) stats[name] = {wins:0, top:0};
+    stats[name].wins++;
+    if(score > stats[name].top) stats[name].top = score;
+    localStorage.setItem("basra_final_db", JSON.stringify(stats));
+}
+
+function renderStats() {
+    const body = document.getElementById("statsBody");
+    body.innerHTML = "";
+    Object.keys(stats).sort((a,b) => stats[b].wins - stats[a].wins).forEach(n => {
+        body.innerHTML += `<tr>
+            <td style="text-align:right; font-weight:bold;">${n}</td>
+            <td style="color:var(--success)">${stats[n].wins} فوز</td>
+            <td style="color:var(--primary)">أعلى ${stats[n].top}</td>
+        </tr>`;
+    });
+    if(Object.keys(stats).length === 0) body.innerHTML = "<tr><td>لا يوجد سجل بعد</td></tr>";
+}
+
+function resetEverything() {
+    p1 = 0; p2 = 0; round = 1; history = [];
+    document.getElementById("p1").innerText = 0;
+    document.getElementById("p2").innerText = 0;
+    document.getElementById("roundNum").innerText = 1;
+}
+
+function clearStats() {
+    if(confirm("سيتم حذف كل سجلات الفوز، هل أنت متأكد؟")) {
+        stats = {}; localStorage.removeItem("basra_final_db"); renderStats();
+    }
+}
+</script>
+
+</body>
+</html>
